@@ -35,7 +35,21 @@ function makeWorld(index){
  if(index===0||index===4){let cap=new THREE.Mesh(new THREE.ConeGeometry(2.4,2.5,4),mat);cap.position.y=height+1.1;group.add(cap);}scene.add(group);}
  // Central portal
  portalGroup=new THREE.Group();portalGroup.position.set(0,3,-13);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.4,.17,16,80),new THREE.MeshStandardMaterial({color:0x65e9ff,emissive:0x21a9ff,emissiveIntensity:2,metalness:.5}));portalGroup.add(ring);const portal=new THREE.Mesh(new THREE.CircleGeometry(2.25,48),new THREE.MeshBasicMaterial({color:0x388dce,transparent:true,opacity:.28,side:THREE.DoubleSide}));portalGroup.add(portal);scene.add(portalGroup);
- const runePositions=[[-8,0,-3],[7,0,5],[12,0,-10]];runePositions.forEach((pos,i)=>{const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(.8),new THREE.MeshStandardMaterial({color:[0xffd45c,0x9daaff,0xfff4a0][i],emissive:[0x9c5d0c,0x343caa,0x9c8b28][i],emissiveIntensity:1.2}));mesh.position.set(...pos);mesh.userData={rune:i};scene.add(mesh);});
+ const runePositions=[[-2,1.25,-2],[7,1.25,5],[12,1.25,-10]];
+ const runeNames=['SUN RUNE','MOON RUNE','STAR RUNE'];
+ const runeColors=[0xffd45c,0x9daaff,0xfff4a0];
+ runePositions.forEach((pos,i)=>{
+  const group=new THREE.Group();group.position.set(...pos);
+  const glow=new THREE.Mesh(new THREE.TorusGeometry(1.25,.09,12,48),new THREE.MeshBasicMaterial({color:runeColors[i]}));glow.rotation.x=Math.PI/2;glow.position.y=-1.12;group.add(glow);
+  const mesh=new THREE.Mesh(new THREE.OctahedronGeometry(1.15),new THREE.MeshStandardMaterial({color:runeColors[i],emissive:runeColors[i],emissiveIntensity:2.1,metalness:.25,roughness:.2}));
+  mesh.userData={rune:i};group.add(mesh);
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,512,128);ctx.fillStyle='#101827';ctx.globalAlpha=.82;ctx.fillRect(12,12,488,104);ctx.globalAlpha=1;ctx.strokeStyle='#f5d77a';ctx.lineWidth=5;ctx.strokeRect(12,12,488,104);
+  ctx.font='bold 48px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff4c2';ctx.fillText(runeNames[i],256,65);
+  const texture=new THREE.CanvasTexture(canvas);const label=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false}));
+  label.position.set(0,2.35,0);label.scale.set(5.2,1.3,1);group.add(label);
+  mesh.userData.runeParts=[mesh,glow,label];scene.add(group);
+ });
  const keyMarker=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,.15,8),new THREE.MeshStandardMaterial({color:0xb88b48,roughness:1}));keyMarker.position.set((room?.state?.keyX ?? 25)-25,.04,(room?.state?.keyZ ?? 40)-25);keyMarker.userData={dig:true};scene.add(keyMarker);
  if(avatar){scene.add(avatar);}remote.forEach(v=>scene.add(v.mesh));
  // Reapply world-based visibility after rebuilding the scene.
@@ -53,7 +67,7 @@ async function connect(create){try{feedback('Connecting to the expedition server
  }catch(e){feedback(e.message||'Unable to connect. Is the game server running?');console.error('Room connection failed:',e);}}
 function showWinner(winner){if(gameOver)return;gameOver=true;spectator=myName!==winner;$('winnerText').textContent=`${winner} found the Golden Key!`;$('victory').classList.remove('hidden');$('phase').textContent=spectator?'SPECTATOR MODE':'VICTORY';log(`${winner} claimed the Golden Key. The expedition is complete.`);}
 function move(dx,dz){if(!room||spectator||gameOver||!avatar)return;avatar.position.x=THREE.MathUtils.clamp(avatar.position.x+dx, -25,25);avatar.position.z=THREE.MathUtils.clamp(avatar.position.z+dz,-25,25);room.send('move',{x:avatar.position.x,z:avatar.position.z});}
-function interact(){if(!room||spectator||gameOver)return;const pos=avatar.position;let target=null;scene.traverse(o=>{if(o.userData.rune!==undefined&&o.position.distanceTo(pos)<4)target=o;if(o.userData.dig&&o.position.distanceTo(pos)<4)target=o;});if(!target){log('Move closer to a glowing rune or the buried vault.');return;}if(target.userData.rune!==undefined){const bit=1<<target.userData.rune;if(clues&bit){log('You have already recorded this rune.');return;}clues|=bit;target.visible=false;room.send('interact',{action:'rune',rune:target.userData.rune});$('clueText').textContent=[0,1,2].filter(i=>clues&(1<<i)).length+' / 3 runes recovered';$('progress').style.width=([0,1,2].filter(i=>clues&(1<<i)).length/3*100)+'%';log('Ancient rune discovered!');}else{room.send('interact',{action:'dig'});}}
+function interact(){if(!room||spectator||gameOver)return;const pos=avatar.position;let target=null;scene.traverse(o=>{if(o.userData.rune!==undefined&&o.position.distanceTo(pos)<4)target=o;if(o.userData.dig&&o.position.distanceTo(pos)<4)target=o;});if(!target){log('Move closer to a glowing rune or the buried vault.');return;}if(target.userData.rune!==undefined){const bit=1<<target.userData.rune;if(clues&bit){log('You have already recorded this rune.');return;}clues|=bit;(target.userData.runeParts||[target]).forEach(part=>part.visible=false);room.send('interact',{action:'rune',rune:target.userData.rune});$('clueText').textContent=[0,1,2].filter(i=>clues&(1<<i)).length+' / 3 runes recovered';$('progress').style.width=([0,1,2].filter(i=>clues&(1<<i)).length/3*100)+'%';log('Ancient rune discovered!');}else{room.send('interact',{action:'dig'});}}
 $('create').onclick=()=>connect(true);$('join').onclick=()=>connect(false);$('interact').onclick=interact;$('back').onclick=()=>location.href=location.pathname;
 $('copy').onclick=async()=>{const url=new URL(location.href);url.searchParams.set('room',$('roomCode').textContent);try{await navigator.clipboard.writeText(url.toString());$('copy').textContent='Invitation link copied!';}catch{$('copy').textContent='Room code: '+$('roomCode').textContent;}};
 document.querySelectorAll('[data-world]').forEach(b=>b.onclick=()=>{const n=Number(b.dataset.world);if(room&&!spectator){room.send('travel',{world:n});makeWorld(n);avatar.position.set(0,0,0);}});
