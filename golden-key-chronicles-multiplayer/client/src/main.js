@@ -50,7 +50,29 @@ function makeWorld(index){
   label.position.set(0,2.35,0);label.scale.set(5.2,1.3,1);group.add(label);
   mesh.userData.runeParts=[mesh,glow,label];scene.add(group);
  });
- const keyMarker=new THREE.Mesh(new THREE.CylinderGeometry(.5,.8,.15,8),new THREE.MeshStandardMaterial({color:0xb88b48,roughness:1}));keyMarker.position.set((room?.state?.keyX ?? 25)-25,.04,(room?.state?.keyZ ?? 40)-25);keyMarker.userData={dig:true};scene.add(keyMarker);
+ if(room?.state && room.state.keyWorld===index){
+  const vault=new THREE.Group();
+  vault.position.set(room.state.keyX-25,0,room.state.keyZ-25);
+  vault.userData={dig:true};
+  const stone=new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.5,.65,12),new THREE.MeshStandardMaterial({color:0x65594b,roughness:.92}));
+  stone.position.y=.32;vault.add(stone);
+  const chest=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.55,1.7),new THREE.MeshStandardMaterial({color:0x8b642e,metalness:.45,roughness:.38}));
+  chest.position.y=1.35;vault.add(chest);
+  const lid=new THREE.Mesh(new THREE.BoxGeometry(2.65,.45,1.85),new THREE.MeshStandardMaterial({color:0xd6a83d,metalness:.65,roughness:.28}));
+  lid.position.y=2.35;vault.add(lid);
+  const lock=new THREE.Mesh(new THREE.TorusGeometry(.28,.09,12,24),new THREE.MeshStandardMaterial({color:0xffe58a,emissive:0xffc52e,emissiveIntensity:2}));
+  lock.position.set(0,1.55,.91);vault.add(lock);
+  const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.7,5,16,1,true),new THREE.MeshBasicMaterial({color:0xffd45c,transparent:true,opacity:.22,side:THREE.DoubleSide}));
+  beam.position.y=4.7;vault.add(beam);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(3,.12,12,48),new THREE.MeshBasicMaterial({color:0xffd45c}));
+  ring.rotation.x=Math.PI/2;ring.position.y=.12;vault.add(ring);
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#17130b';ctx.fillRect(8,8,496,112);ctx.strokeStyle='#ffd45c';ctx.lineWidth=6;ctx.strokeRect(8,8,496,112);
+  ctx.font='bold 48px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff0b5';ctx.fillText('BURIED GOLDEN KEY VAULT',256,64);
+  const label=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),depthTest:false}));
+  label.position.y=6.4;label.scale.set(8,2,1);vault.add(label);
+  scene.add(vault);
+ }
  if(avatar){scene.add(avatar);}remote.forEach(v=>scene.add(v.mesh));
  // Reapply world-based visibility after rebuilding the scene.
  if(room?.state) syncRoster(room.state);
