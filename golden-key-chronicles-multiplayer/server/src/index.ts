@@ -66,7 +66,7 @@ class ChroniclesRoom extends Room<ChronicleState> {
       if (action === "rune") {
         const rune = Number(msg?.rune);
         if (!Number.isInteger(rune) || rune < 0 || rune > 2) return;
-        p.clues = Math.min(3, p.clues | (1 << rune));
+        p.clues = p.clues | (1 << rune);
         this.broadcast("discovery", { player: p.name, message: `${p.name} discovered an ancient rune.` });
       }
       if (action === "dig") {
